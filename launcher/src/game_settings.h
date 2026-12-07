@@ -27,6 +27,10 @@ struct GameSetting {
 const std::vector<GameSetting>& DisplaySettings();
 const std::vector<GameSetting>& EffectSettings();
 const std::vector<GameSetting>& SubtitleSettings();
+// The text and voice languages (text_language, voice_language), and the
+// Language and subtitles page's settings: those, then the subtitles'.
+const std::vector<GameSetting>& LanguageSettings();
+const std::vector<GameSetting>& LanguageAndSubtitleSettings();
 
 class GameConfig {
  public:

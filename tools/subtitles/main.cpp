@@ -1517,7 +1517,9 @@ int main(int argc, char** argv) {
   }
 
   // ---- what was corrected by hand (kept as it is)
-  const fs::path out_file = o.out / sf::kFileName;
+  // (Each voice language its own file: English's amped3.subtitles, the
+  // others' amped3.<language>.subtitles.)
+  const fs::path out_file = o.out / sf::FileNameFor(o.language);
   std::map<std::string, sf::Clip> edited;  // source -> clip
   {
     std::ifstream f(out_file, std::ios::binary);
@@ -1773,7 +1775,7 @@ int main(int argc, char** argv) {
   for (auto& [source, c] : edited) out.push_back(c);  // as corrected
   const std::string comment = "# Made on this PC by amped3-subtitles from this copy of the game (model " + model_tag +
                               (voices.loaded() ? ", speakers by Resemblyzer's voice encoder" : "") + ").\n";
-  const fs::path tmp = o.out / (std::string(sf::kFileName) + ".new");
+  const fs::path tmp = o.out / (sf::FileNameFor(o.language) + ".new");
   {
     std::ofstream f(tmp, std::ios::binary);
     f << sf::Format(out, comment);

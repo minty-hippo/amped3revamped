@@ -38,6 +38,8 @@ class SubtitleEditor {
  public:
   ~SubtitleEditor();
   // Reads the file; false (with *error) if there's none to edit.
+  // (The voices' language's, as set: Language and subtitles: Voices; the
+  // editor's Language switches between the languages made.)
   bool Open(const fs::path& install_dir, const fs::path& source_dir, std::string* error);
   // Inside the launcher's ImGui frame. Returns true when it wants to close.
   bool Draw(ImFont* font, float unit);
@@ -74,6 +76,10 @@ class SubtitleEditor {
 
  private:
   void Save();
+  // A language's file (english, french, german: amped3[.<language>].subtitles)
+  // read in place of the one open; false (with *error) if it has none.
+  bool OpenLanguage(const std::string& language, std::string* error);
+  std::string language_ = "english";
   void Select(int clip);
   // The selected clip's sound: fetched (made on a thread when it isn't yet).
   void Fetch(const std::string& source);

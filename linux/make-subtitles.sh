@@ -2,7 +2,8 @@
 # Makes subtitles for the game's dialogue on this machine from your own copy
 # of the game: the Linux counterpart of installer/Make-Subtitles.ps1 (see
 # there). Downloads whisper.cpp's speech recognition model once and runs
-# amped3-subtitles, which writes <install>/subtitles/amped3.subtitles.
+# amped3-subtitles, which writes <install>/subtitles/amped3.subtitles
+# (another language's voices: amped3.<language>.subtitles).
 #
 #   linux/make-subtitles.sh --install-dir <folder with amped3 and game/>
 #       [--language English|French|German] [--model base|small] [--threads N] [--force]

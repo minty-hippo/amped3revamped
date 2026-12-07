@@ -4,6 +4,7 @@
 #include "audio_trace.h"
 #include "camera_scan.h"
 #include "freecam.h"
+#include "language.h"
 #include "load_screen.h"
 #include "notice.h"
 #include "replay.h"
@@ -506,7 +507,11 @@ void Amped3App::OnPostSetup() {
   amped3::notice::Install(imgui_drawer(), [this](std::function<void()> fn) {
     app_context().CallInUIThread(std::move(fn));
   });
-  // Subtitles (made at install: subtitles\amped3.subtitles next to the exe).
+  // The text and voice languages (the voices' links before the game reads
+  // a file).
+  amped3::language::Install(runtime());
+  // Subtitles (made at install: subtitles\amped3.subtitles next to the exe;
+  // another voice language's amped3.<language>.subtitles).
   amped3::subtitles::Start(runtime(), imgui_drawer(),
                            rex::filesystem::GetExecutableFolder() / "subtitles",
                            [this](std::function<void()> fn) {

@@ -931,6 +931,32 @@ that rule against a save that has the pass.
   the poll's hook at 0x82377E00) keeps its last firm direction through a
   dip that short; letting go for longer ends the spin as before. The local
   rider is learned from the tuck, so it applies once you've tucked.
+- Languages, chosen apart (launcher: Language and subtitles; in game:
+  Options > Audio > Language; `text_language` and `voice_language`,
+  English, French or German, kept in amped3.toml, from the next start):
+  - Text: the game asks the console's language (XGetLanguage, called in
+    seven places; the SDK always answers English) and picks its strings,
+    and its layouts for German and French, by it. A midasm hook right after
+    each call (`Amped3_Language_<address>`, language.cpp) answers the
+    setting instead. `trace_language` logs each ask.
+  - Voices: the game reads its dialogue from `audiobin\<language>\`
+    (Voice, Grover and the story wave banks; the cue banks beside them are
+    shared) and the trail map's movie from `Trail_Map_<language>.bik`, by
+    the language it was told. Each other language's folder and movie is
+    pointed at the voice language's with the file system's symbolic links
+    (under game:, d: and the device itself: the links are tried in no set
+    order), so the voices follow `voice_language` whatever the text is.
+  - Not yet known: how the story movies (.bik, a dialogue track per
+    language) pick their track; if they follow the text rather than the
+    voices, a `trace_language` log while one starts will show which ask it
+    is.
+  - Subtitles are per voice language: English's stay
+    `subtitles\amped3.subtitles`, the others' are
+    `amped3.<language>.subtitles`. The game shows the voice language's;
+    the launcher's Make subtitles makes them for it; the subtitle editor
+    opens it and has a Language switch (each language its own file, its
+    own sounds: the WAVs it plays are made with `--language`, a movie's
+    dialogue a different track).
 - World light (voxel probes): the ground's shade near the rider was mottled.
   The fine probe grid (2 m, round the camera) traces 8 rays a probe face,
   the same 8 every pass (new ones each pass had made the shade swim), so

@@ -19,6 +19,30 @@
 namespace launcher {
 
 namespace {
+// The voice language set in the install's amped3.toml: its file's name
+// ("english"...) and as the subtitle maker takes it ("English"...).
+std::string VoiceLanguage(const fs::path& install_dir) {
+  GameConfig config;
+  config.Load(install_dir / "amped3.toml");
+  for (const auto& gs : LanguageSettings()) {
+    if (std::string(gs.key) == "voice_language") return config.Get(gs);
+  }
+  return "english";
+}
+std::string LanguageTitle(const std::string& v) {
+  return v == "german" ? "German" : v == "french" ? "French" : "English";
+}
+std::string VoiceLanguageTitle(const fs::path& install_dir) { return LanguageTitle(VoiceLanguage(install_dir)); }
+// The same from a settings file already read.
+std::string VoiceLanguage(const GameConfig& config) {
+  for (const auto& gs : LanguageSettings()) {
+    if (std::string(gs.key) == "voice_language") return config.Get(gs);
+  }
+  return "english";
+}
+}  // namespace
+
+namespace {
 
 const ImU32 kGold = IM_COL32(255, 204, 0, 255);
 
@@ -911,6 +935,16 @@ void App::ToolMain(Tool tool) {
   const fs::path script = src / "linux" / (subs ? "make-subtitles.sh" : "upscale-textures.sh");
   argv = {"bash", PathText(script), "--install-dir", PathText(install_dir)};
 #endif
+  if (subs) {
+    // The voice language's (Language and subtitles: Voices).
+    argv.insert(argv.end(), {
+#if defined(_WIN32)
+                                "-Language",
+#else
+                                "--language",
+#endif
+                                VoiceLanguageTitle(install_dir)});
+  }
   if (!fs::exists(script, ec)) {
     return finish(Shared::Job::kFailed, std::string(what) + " isn't in this install's sources (" +
                                             PathText(source) + "): Update first (or choose a branch that has it).");
@@ -1079,7 +1113,7 @@ std::vector<App::Row> App::Rows() const {
 }
 
 const std::vector<GameSetting>& App::PageSettings() const {
-  if (page_ == Page::kSubtitles) return SubtitleSettings();
+  if (page_ == Page::kSubtitles) return LanguageAndSubtitleSettings();
   return page_ == Page::kEffects ? EffectSettings() : DisplaySettings();
 }
 
@@ -1093,7 +1127,7 @@ void App::OpenPage(Page page) {
 }
 
 std::string App::SubtitleStatus() const {
-  const fs::path file = install_dir_ / "subtitles" / amped3::subtitle_file::kFileName;
+  const fs::path file = install_dir_ / "subtitles" / amped3::subtitle_file::FileNameFor(VoiceLanguage(config_));
   std::ifstream f(file, std::ios::binary);
   if (!f) return "";
   std::stringstream ss;
@@ -1447,7 +1481,7 @@ void App::Draw(ImFont* font) {
       !installed                  ? "Build the game from your own Amped 3 (Xbox 360) disc image"
       : page_ == Page::kDisplay   ? "Graphics settings: display"
       : page_ == Page::kEffects   ? "Graphics settings: effects"
-      : page_ == Page::kSubtitles ? "Subtitles"
+      : page_ == Page::kSubtitles ? "Language and subtitles"
                                   : "Installed version  " + VersionText() + "     (" + LauncherText() + ")";
   dl->AddText(font, small_px, ImVec2(x0, y), kDim, sub.c_str());
   y += small_px * 2.0f;
@@ -1611,7 +1645,7 @@ void App::Draw(ImFont* font) {
         }
         break;
       case kRowSubtitlesPage:
-        t.label = "Subtitles";
+        t.label = "Language and subtitles";
         t.value = ">";
         break;
       case kRowSubtitlesEdit:
@@ -1728,7 +1762,13 @@ void App::Draw(ImFont* font) {
     const size_t from = log_tail.size() > size_t(fit) ? log_tail.size() - size_t(fit) : 0;
     for (size_t i = from; i < log_tail.size(); ++i) line(log_tail[i], kDim);
   } else if (installed && page_ == Page::kSubtitles) {
-    para(subtitle_status.empty() ? std::string("No subtitles made yet.") : "Made: " + subtitle_status + ".",
+    para("The game's text and its voices can be different languages (English, French or German): "
+         "they take effect the next time the game starts. Subtitles are made, shown and edited for "
+         "the voices' language, each language's kept apart.",
+         kDim);
+    const std::string voices = LanguageTitle(VoiceLanguage(config_));
+    para(subtitle_status.empty() ? "No " + voices + " subtitles made yet."
+                                 : voices + " subtitles made: " + subtitle_status + ".",
          subtitle_status.empty() ? kGold : kWhite);
     para("Amped 3 has no subtitles of its own: Make subtitles writes them on this PC from your copy "
          "of the game, listening to its dialogue with offline speech recognition (a 142 MB model, "

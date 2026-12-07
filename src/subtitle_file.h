@@ -53,6 +53,13 @@
 namespace amped3::subtitle_file {
 
 inline constexpr const char* kFileName = "amped3.subtitles";
+// The file for a language's voices: English's is kFileName (as it always
+// was), the others' amped3.<language>.subtitles ("french", "german").
+inline std::string FileNameFor(std::string language) {
+  for (auto& c : language) c = char(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+  if (language.empty() || language == "english") return kFileName;
+  return "amped3." + language + ".subtitles";
+}
 inline constexpr const char* kMagic = "amped3-subtitles 2";
 inline constexpr const char* kMagicV1 = "amped3-subtitles 1";
 inline constexpr int kSpeakers = 10;

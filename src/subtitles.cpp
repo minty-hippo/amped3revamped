@@ -37,6 +37,7 @@
 
 #include "graphics_panel.h"
 #include "subtitle_draw.h"
+#include "language.h"
 #include "subtitle_file.h"
 
 REXCVAR_DEFINE_INT32(subtitles, 1, "Amped 3/Subtitles",
@@ -403,7 +404,8 @@ void Monitor(rex::Runtime* runtime) {
 void Start(rex::Runtime* runtime, rex::ui::ImGuiDrawer* drawer, std::filesystem::path folder,
            std::function<void(std::function<void()>)> post_ui) {
   if (!runtime || g_running.load()) return;
-  const auto file = folder / sf::kFileName;
+  // (The voice language's: what's heard is what's shown.)
+  const auto file = folder / sf::FileNameFor(amped3::language::Voice());
   std::error_code ec;
   if (!std::filesystem::exists(file, ec)) {
     REXLOG_INFO("Subtitles: none made ({} missing; the installer's Subtitles step makes it)", file.string());

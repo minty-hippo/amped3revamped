@@ -9,7 +9,8 @@ decodes them and writes down what's said, with times. Only the dialogue is
 listened to: the game keeps it apart (its own wave banks per language, and a
 dialogue track per language in the movies), so music and effects are skipped
 entirely. The result is
-<install>\subtitles\amped3.subtitles. It all runs offline on the CPU; nothing
+<install>\subtitles\amped3.subtitles (another language's voices:
+amped3.<language>.subtitles). It all runs offline on the CPU; nothing
 of the game leaves the PC. Expect it to take a while (tens of minutes on a
 recent PC); stopping it is fine, running it again carries on where it was.
 What it found is listed in <install>\subtitles\scan.txt.
@@ -108,4 +109,5 @@ if ($Threads -gt 0) { $toolArgs += @('--threads', "$Threads") }
 if ($Force) { $toolArgs += '--force' }
 & $Tool @toolArgs
 if ($LASTEXITCODE -ne 0) { throw "Making subtitles failed (exit $LASTEXITCODE). What was found: $(Join-Path $out 'scan.txt')" }
-Write-Host "    Subtitles are in $(Join-Path $out 'amped3.subtitles') (in game: Options > Audio > Subtitles)"
+$subtitleFile = if ($Language -eq 'English') { 'amped3.subtitles' } else { "amped3.$($Language.ToLower()).subtitles" }
+Write-Host "    Subtitles are in $(Join-Path $out $subtitleFile) (in game: Options > Audio > Subtitles; shown with $Language voices)"

@@ -739,6 +739,17 @@ const std::vector<Tab>& Tabs() {
                         "Lower means less delay; raise it if you hear crackling.", 4, 64,
                         "%d frames"),
             }},
+           {"Language",
+            {
+                Choices("text_language", "Menus and text",
+                        "The game's language for its menus and text (from the next start).",
+                        {{"english", "English"}, {"french", "French"}, {"german", "German"}}, true),
+                Choices("voice_language", "Voices",
+                        "The language of the game's voices: dialogue, story scenes and the trail "
+                        "map's movie (from the next start). The subtitles shown are this "
+                        "language's, each made for it (the launcher's Language and subtitles page).",
+                        {{"english", "English"}, {"french", "French"}, {"german", "German"}}, true),
+            }},
            {"Subtitles",
             {
                 Choices("subtitles", "Subtitles",

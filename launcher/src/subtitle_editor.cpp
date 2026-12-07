@@ -984,19 +984,45 @@ int SubtitleEditor::Speakers(const sf::Clip& c) const {
   return std::min(n, sf::kSpeakers);
 }
 
+namespace {
+const char* LanguageTitle(const std::string& v) {
+  return v == "german" ? "German" : v == "french" ? "French" : "English";
+}
+}  // namespace
+
 bool SubtitleEditor::Open(const fs::path& install_dir, const fs::path& source_dir, std::string* error) {
   install_dir_ = install_dir;
   source_dir_ = source_dir;
-  file_ = install_dir / "subtitles" / sf::kFileName;
-  std::ifstream f(file_, std::ios::binary);
+  // The voices' language (Language and subtitles: Voices) to start with.
+  game_.Load(install_dir_ / "amped3.toml");
+  std::string language = "english";
+  for (const GameSetting& g : LanguageSettings()) {
+    if (std::strcmp(g.key, "voice_language") == 0) language = game_.Get(g);
+  }
+  return OpenLanguage(language, error);
+}
+
+bool SubtitleEditor::OpenLanguage(const std::string& language, std::string* error) {
+  const fs::path file = install_dir_ / "subtitles" / sf::FileNameFor(language);
+  std::ifstream f(file, std::ios::binary);
   if (!f) {
-    *error = "No subtitles made yet: Make subtitles first.";
+    *error = std::string("No ") + LanguageTitle(language) + " subtitles made yet: set Voices to " +
+             LanguageTitle(language) + " and Make subtitles first.";
     return false;
   }
   std::stringstream ss;
   ss << f.rdbuf();
   const std::string text = ss.str();
-  if (!sf::Parse(text, &clips_, error)) return false;
+  std::vector<sf::Clip> clips;
+  if (!sf::Parse(text, &clips, error)) return false;
+  // (Another language's: its own sounds.)
+  StopAudio();
+  loader_.reset();
+  audio_.reset();
+  audio_source_.clear();
+  language_ = language;
+  file_ = file;
+  clips_ = std::move(clips);
   // The file's own comments (who made it, with what), kept on save.
   header_.clear();
   std::istringstream lines(text);
@@ -1098,7 +1124,9 @@ void SubtitleEditor::Fetch(const std::string& source) {
   const uint64_t h = sf::Fnv1a64(reinterpret_cast<const uint8_t*>(source.data()), source.size());
   char name[32];
   std::snprintf(name, sizeof(name), "%016llx.wav", static_cast<unsigned long long>(h));
-  const fs::path wav = dir / name;
+  // (Another language's sounds kept apart: a movie is the same file in
+  // every language, its dialogue a different track.)
+  const fs::path wav = dir / (language_ == "english" ? std::string(name) : language_ + "_" + name);
   std::vector<std::string> argv;
   if (!fs::exists(wav, ec)) {
     const fs::path tool = ToolPath();
@@ -1107,7 +1135,8 @@ void SubtitleEditor::Fetch(const std::string& source) {
       p->error = "The subtitle maker isn't built (Update first): no sound to play.";
       return;
     }
-    argv = {PathText(tool), "--game", PathText(install_dir_ / "game"), "--extract", source, "--wav", PathText(wav)};
+    argv = {PathText(tool), "--game", PathText(install_dir_ / "game"), "--extract", source, "--wav", PathText(wav),
+            "--language", LanguageTitle(language_)};
   }
   std::thread([p, argv, wav] {
     std::string error;
@@ -1885,6 +1914,28 @@ bool SubtitleEditor::Draw(ImFont* font, float unit) {
   ImGui::PushFont(font, px * 1.4f);
   ImGui::TextColored(ImColor(kGold), "Subtitle editor");
   ImGui::PopFont();
+  // The language: each one's subtitles their own file, made from that
+  // language's voices (Make subtitles with Voices set to it).
+  ImGui::SameLine();
+  {
+    static const char* kKeys[] = {"english", "french", "german"};
+    static const char* kNames[] = {"English", "French", "German"};
+    int current = 0;
+    for (int i = 0; i < 3; ++i) {
+      if (language_ == kKeys[i]) current = i;
+    }
+    int pick = current;
+    ImGui::SetNextItemWidth(120 * unit);
+    if (ImGui::Combo("##language", &pick, kNames, 3) && pick != current) {
+      if (dirty_) {
+        status_ = "Unsaved changes: Save first, then change the language.";
+      } else {
+        std::string error;
+        if (!OpenLanguage(kKeys[pick], &error)) status_ = error;
+      }
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Which language's subtitles: its own voices are heard");
+  }
   ImGui::SameLine();
   ImGui::TextColored(ImColor(kDim), "  %s", PathText(file_).c_str());
   const char* filters[] = {"All", "Story", "Movies", "Riding", "Corrected"};

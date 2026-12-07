@@ -74,8 +74,31 @@ const std::vector<GameSetting>& DisplaySettings() {
   return settings;
 }
 
-// The Subtitles page (the subtitles are made on this PC: the page's Make
-// subtitles; none to show until then).
+// The game's languages, chosen apart (when the game starts): the text
+// (menus and the game's own strings) and the voices (dialogue, story scenes,
+// the trail map's movie; the subtitles shown are theirs).
+const std::vector<GameSetting>& LanguageSettings() {
+  static const std::vector<GameSetting> settings = {
+      {"text_language", "Menus and text", Kind::kChoice, "english",
+       {{"english", "English"}, {"french", "French"}, {"german", "German"}}},
+      {"voice_language", "Voices", Kind::kChoice, "english",
+       {{"english", "English"}, {"french", "French"}, {"german", "German"}}},
+  };
+  return settings;
+}
+
+// The Language and subtitles page: the languages, then the subtitles (made
+// on this PC: the page's Make subtitles; none to show until then).
+const std::vector<GameSetting>& LanguageAndSubtitleSettings() {
+  static const std::vector<GameSetting> settings = [] {
+    std::vector<GameSetting> all = LanguageSettings();
+    for (const auto& s : SubtitleSettings()) all.push_back(s);
+    return all;
+  }();
+  return settings;
+}
+
+// The subtitles' own settings.
 const std::vector<GameSetting>& SubtitleSettings() {
   static const std::vector<GameSetting> settings = {
       {"subtitles", "Subtitles", Kind::kChoice, "1",
